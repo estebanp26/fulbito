@@ -65,3 +65,95 @@ export function tackleContact(player, opponents, ball) {
   if (opponent) return {kind:'foul',opponent};
   return null;
 }
+
+export function assignControllers({ inputs, controls, players, ball, dt, lastPasserBySide, padColors, keyboardId }) {
+  for (const id of controls.keys()) {
+    if (!inputs.some((input) => input.id === id)) controls.delete(id);
+  }
+
+  const validPlayerIds = new Set(players.map((p) => p.id));
+  const occupied = new Set();
+
+  for (const input of inputs) {
+    let state = controls.get(input.id);
+    if (!state || state.side !== input.side) {
+      state = {
+        side: input.side,
+        player: null,
+        charge: 0,
+        pass: input.pass,
+        shot: input.shot,
+        change: input.change,
+        tackle: input.tackle,
+      };
+      controls.set(input.id, state);
+    }
+    if (state.player !== null && !validPlayerIds.has(state.player)) {
+      state.player = null;
+    }
+    if (state.player !== null) occupied.add(state.player);
+  }
+
+  for (const input of inputs) {
+    const state = controls.get(input.id);
+    if (state.change !== input.change || state.player === null) {
+      const candidates = players
+        .filter((p) => p.side === state.side && !occupied.has(p.id))
+        .sort((a, b) => distance(a, ball) - distance(b, ball));
+      if (candidates.length) {
+        occupied.delete(state.player);
+        state.player = candidates[0].id;
+        occupied.add(state.player);
+      }
+    }
+  }
+
+  // Auto-switch: when a teammate gains possession of the ball and is not yet controlled by a human
+  const carrier = ball.owner !== null ? players.find((p) => p.id === ball.owner) || null : null;
+  if (carrier && !occupied.has(carrier.id)) {
+    const sideInputs = inputs.filter((input) => controls.get(input.id)?.side === carrier.side);
+    if (sideInputs.length > 0) {
+      const preferredId = lastPasserBySide?.[carrier.side];
+      let chosen = sideInputs.find((input) => input.id === preferredId);
+      if (!chosen) {
+        chosen = [...sideInputs].sort((a, b) => {
+          const pa = players.find((p) => p.id === controls.get(a.id)?.player);
+          const pb = players.find((p) => p.id === controls.get(b.id)?.player);
+          return (pa ? distance(pa, carrier) : Infinity) - (pb ? distance(pb, carrier) : Infinity);
+        })[0];
+      }
+      if (chosen) {
+        const chosenState = controls.get(chosen.id);
+        occupied.delete(chosenState.player);
+        chosenState.player = carrier.id;
+        occupied.add(carrier.id);
+      }
+    }
+  }
+
+  const assigned = new Map();
+  for (const [index, input] of inputs.entries()) {
+    const state = controls.get(input.id);
+    const charge = state.charge;
+    state.charge = input.held ? Math.min(0.75, charge + dt) : 0;
+    if (state.player !== null) {
+      assigned.set(state.player, {
+        controllerId: input.id,
+        x: input.x,
+        z: input.id === keyboardId ? input.z : -input.z,
+        tackle: state.tackle !== input.tackle,
+        pass: state.pass !== input.pass,
+        shot: state.shot !== input.shot,
+        charge,
+        color: padColors[index % padColors.length],
+      });
+    }
+    Object.assign(state, {
+      pass: input.pass,
+      shot: input.shot,
+      change: input.change,
+      tackle: input.tackle,
+    });
+  }
+  return assigned;
+}

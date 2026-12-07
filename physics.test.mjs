@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ballStep,createBall,FIELD,kick,RADIUS,STEP} from './dist/physics.mjs';
+import {ballStep,createBall,dribbleBall,distance,FIELD,kick,RADIUS,STEP} from './dist/physics.mjs';
 
 test('a soft pass rolls and loses speed without lifting off the surface',() => {
   const ball = createBall();
@@ -31,4 +31,36 @@ test('a low shot below the bar and a high shot above it score differently',() =>
   kick(high,0,19,0,0);
   for (let tick=0;tick<12;tick++) assert.equal(ballStep(high,STEP),null);
   assert.ok(high.vx<0);
+});
+test('dribbleBall keeps the ball tethered to the carrier even on sharp 180-degree turns',() => {
+  const ball = createBall();
+  const carrier = {id:1,side:0,x:0,z:0,vx:7.6,vz:0,angle:0,gait:0};
+  ball.x = .58;
+  ball.owner = 1;
+  // Sprint forward then snap 180 degrees
+  for (let tick=0;tick<30;tick++) {
+    carrier.x += carrier.vx*STEP;
+    carrier.gait += 7.6*STEP*2.9;
+    dribbleBall(ball,carrier,STEP,FIELD);
+  }
+  carrier.angle = Math.PI;
+  carrier.vx = -7.6;
+  for (let tick=0;tick<40;tick++) {
+    carrier.x += carrier.vx*STEP;
+    carrier.gait += 7.6*STEP*2.9;
+    dribbleBall(ball,carrier,STEP,FIELD);
+    assert.ok(distance(carrier,ball) < .82, `Ball drifted too far: ${distance(carrier,ball)}`);
+  }
+  assert.ok(ball.x < carrier.x);
+});
+test('dribbling across the goal line scores inside the goal mouth',() => {
+  const ball = createBall();
+  const carrier = {id:1,side:0,x:FIELD.length/2-.3,z:0,vx:7.6,vz:0,angle:0,gait:0};
+  ball.x = carrier.x + .58;
+  ball.owner = 1;
+  let goal = null;
+  for (let tick=0;tick<10 && !goal;tick++) {
+    goal = dribbleBall(ball,carrier,STEP,FIELD);
+  }
+  assert.equal(goal,'home');
 });
