@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<title>Toque Local · Fútbol en navegador</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="host" hidden>
+  <canvas id="pitch" aria-label="Cancha de fútbol tridimensional"></canvas>
+  <header class="top"><a href="/" class="brand"><i></i> TOQUE<span>LOCAL</span></a><button id="room" type="button">Conectar mandos</button></header>
+  <div class="score" aria-label="Marcador"><b class="blue">AZL</b><strong id="home-score">0</strong><span id="clock">03:00</span><strong id="away-score">0</strong><b class="orange">NJA</b></div>
+  <section class="intro" id="intro">
+    <div class="mode"><span></span> PARTIDO LOCAL</div>
+    <h1>TOQUE<br><em>LOCAL</em></h1>
+    <p>Fútbol en una pantalla compartida.</p>
+    <div class="formats" role="group" aria-label="Formato del partido">
+      <button data-mode="1" aria-pressed="false">1v1</button><button data-mode="3" aria-pressed="true">3v3</button>
+      <button data-mode="5" aria-pressed="false">5v5</button><button data-mode="11" aria-pressed="false">11v11</button>
+    </div>
+    <div class="actions"><button class="primary" id="start">Jugar 3v3</button><button id="lineups">Alineaciones</button></div>
+  </section>
+  <div class="notice" id="notice" role="status" hidden></div>
+  <footer><div id="controls"><kbd>W A S D</kbd> Mover <kbd>J</kbd> Pase <kbd>K</kbd> Tiro <kbd>L</kbd> Cambiar <kbd>Espacio</kbd> Entrada</div><div class="actions match-actions"><button id="menu" hidden>Formatos</button><button id="pause" hidden>Pausa</button></div></footer>
+</main>
+<dialog id="lineup" aria-labelledby="lineup-title">
+  <div class="dialoghead"><h2 id="lineup-title">Alineaciones</h2><button id="lineup-close" aria-label="Cerrar alineaciones">✕</button></div>
+  <div class="lineup-options">
+    <div class="sides" aria-label="Equipo de la alineación"><button data-lineup-side="0" aria-pressed="true">Azul</button><button data-lineup-side="1" aria-pressed="false">Naranja</button></div>
+    <label>Esquema <select id="shape"></select></label>
+  </div>
+  <p>Arrastra un futbolista o muévelo con las flechas. Tu portería queda abajo.</p>
+  <div id="board" role="group" aria-label="Media cancha para ubicar futbolistas"></div>
+  <div class="lineup-footer"><button id="lineup-reset">Restaurar esquema</button><button class="primary" id="lineup-done">Listo</button></div>
+</dialog>
+<dialog id="pair">
+  <div class="dialoghead"><h2>Conectar mandos</h2><button id="close" aria-label="Cerrar">✕</button></div>
+  <p>Conecta los celulares a la misma red Wi-Fi y escanea el código.</p>
+  <img id="qr" alt="Código QR del mando" hidden>
+  <a id="pair-link" hidden></a>
+  <p id="pair-status" role="status"></p>
+  <button id="pair-retry" type="button" hidden>Generar nuevo QR</button>
+</dialog>
+<main id="pad" hidden>
+  <header class="pad-head"><strong>TOQUE<span>LOCAL</span></strong><small id="connection" role="status">Conectando…</small></header>
+  <div class="sides" aria-label="Elegir lado"><button data-side="0">Azul</button><button data-side="1">Naranja</button></div>
+  <section class="pad-control" aria-label="Mando táctil">
+    <div id="stick" aria-label="Joystick"><i></i></div>
+    <div class="pad-actions"><button id="change">Cambiar</button><button id="pass">Pase</button><button id="shot">Tiro</button><button id="tackle">Entrada</button></div>
+  </section>
+</main>
+<script type="module">
+ const room = new URLSearchParams(location.search).get('mando');
+ document.querySelector(room ? '#pad' : '#host').hidden = false;
+ import(room ? '/controller.mjs' : '/game.mjs');
+</script>
+</body>
+</html>
